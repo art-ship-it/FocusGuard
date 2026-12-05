@@ -1,51 +1,53 @@
 # FocusGuard architecture
 
-## Core rule
+## Product principles
 
-FocusGuard distinguishes policy, observation and enforcement. A configured policy is not necessarily enforced. The UI must not claim an app is blocked unless an operating-system enforcement provider confirms it.
+- Native macOS application. No browser shell and no cloud account requirement.
+- Standard-user installation and operation. No sudo, privileged helper or administrator-only installer.
+- Local-first preferences. Secrets belong in Keychain, never UserDefaults or source control.
+- Honest enforcement states. A selected app or saved schedule is not proof of a restriction.
 
-## Layers
+## Current implementation
 
-- Presentation: SwiftUI views and navigation.
-- Domain: app policies, budgets, sessions and state transitions.
-- Services: discovery, authentication and usage aggregation.
-- Enforcement adapters: supported macOS restriction APIs.
-- Persistence: local policy and usage store. Secrets stay in Keychain.
+- SwiftUI presentation and navigation.
+- Application discovery from /Applications and the current user's ~/Applications.
+- Local persistence for app selections, daily budget values and schedules.
+- Local focus timer and session counters.
+- Explicit unavailable enforcement state.
 
-## Restriction lifecycle
+## Planned layers
 
-inactive -> pendingAuthorisation -> configured -> enforcing
+1. Presentation: dashboard, app policies, schedules, statistics, security and settings.
+2. Domain: app policies, budgets, sessions and schedule evaluation.
+3. Observation: supported macOS usage monitoring, only after capability verification.
+4. Enforcement: a separately tested macOS adapter using supported APIs.
+5. Persistence: local policy store; secrets in Keychain.
 
-Unavailable and failed are first-class states.
+## No-admin requirement
 
-## Security requirements
-
-- Never store secrets in source control, logs or UserDefaults.
-- Harden passcode verification with a salted, deliberately expensive password derivation function before production.
-- Add retry throttling and a recovery design.
-- Audit security-relevant state changes without logging secrets.
-- Define behaviour for sleep, reboot, logout, safe mode, app removal and policy expiry.
-- Do not introduce hidden bypasses or undocumented system modifications.
+The app must not call sudo, install privileged launch daemons, modify protected system locations or require an administrator account for normal use. User-consented macOS capabilities are acceptable when supported by Apple's documented APIs.
 
 ## Enforcement investigation
 
-Before implementing an adapter, verify:
-1. API availability on the minimum macOS version.
-2. Required entitlements and Apple's approval process.
-3. Whether the API supports macOS or only iOS and iPadOS.
-4. Extension requirements and deployment constraints.
-5. Behaviour for standard accounts and personally owned Macs.
-6. App Store and direct distribution implications.
-7. A reproducible test showing a restriction survives app relaunch.
+Before implementing a restriction adapter, verify:
 
-FamilyControls, ManagedSettings and DeviceActivity must be tested as a Screen Time route. Apple's device-management configuration path is a separate managed-device route. They must not be conflated.
+- API availability on the minimum macOS version.
+- Required entitlements and Apple's approval process.
+- Whether APIs support macOS or only iOS and iPadOS.
+- Extension and distribution requirements.
+- Behaviour for standard accounts and personally owned Macs.
+- Behaviour after reboot, logout, app termination and account switching.
+- A reproducible test showing a restriction survives UI relaunch.
 
-## Milestones
+FamilyControls, ManagedSettings and DeviceActivity must be tested as a Screen Time route. Apple's device-management route is separate and must not be represented as a capability available to an ordinary unenrolled app.
 
-1. Compile and run the SwiftUI shell.
-2. Add tests for policy evaluation and state transitions.
-3. Verify Screen Time API availability on the target Mac.
-4. Prototype authorisation and one reversible restriction.
-5. Add usage thresholds and scheduled policies.
-6. Complete passcode hardening and recovery.
-7. Add signing, notarisation and release automation.
+## Release gates
+
+1. Compile and run on the target Mac.
+2. Add unit tests for policy and schedule evaluation.
+3. Verify the supported macOS usage observation route.
+4. Prototype one reversible, user-authorised restriction.
+5. Test budgets and schedules against measured usage.
+6. Implement Keychain-backed passcode protection and recovery.
+7. Verify no-admin installation and operation on a standard account.
+8. Sign, notarise and test release packaging.
