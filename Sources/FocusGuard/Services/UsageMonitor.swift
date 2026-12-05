@@ -13,7 +13,7 @@ final class UsageMonitor {
     private var activeSince: Date?
     @ObservationIgnored private var activationObserver: AnyCancellable?
     @ObservationIgnored private let defaults = UserDefaults.standard
-    @ObservationIgnored private var dayKey = Self.key(for: .now)
+    @ObservationIgnored private var dayKey = UsageMonitor.key(for: .now)
 
     init() {
         loadToday()
