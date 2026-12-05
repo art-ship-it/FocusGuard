@@ -4,7 +4,7 @@
 
 FocusGuard is a native macOS SwiftUI application designed around local-first focus planning, app selection, daily time budgets and scheduled focus routines.
 
-> **Development status:** The app is an early working foundation, not a finished blocker. App selection, local preferences, schedule configuration and a focus timer are implemented. Foreground usage measurement while FocusGuard is running, optional daily limit notifications and user-approved launch at login are implemented. Application blocking, passcode protection and verified macOS enforcement are not yet implemented.
+> **Development status:** The app is an early working foundation, not a finished blocker. App selection, local preferences, schedule configuration and a focus timer are implemented. Foreground usage measurement while FocusGuard is running, optional daily limit notifications and an embedded user-approved background monitor are implemented in the current build. The background agent is still awaiting real-Mac validation. Application blocking, passcode protection and verified macOS enforcement are not yet implemented.
 
 ## Current functionality
 
@@ -15,7 +15,7 @@ FocusGuard is a native macOS SwiftUI application designed around local-first foc
 - Configurable per-app daily budget values.
 - Local foreground usage measurement while FocusGuard is running.
 - Optional macOS notifications when a measured daily budget is reached.
-- User-approved launch at login using Apple's Service Management framework.
+- User-approved background monitoring using an embedded macOS LaunchAgent and Apple's Service Management framework.
 - Add, enable, disable and remove saved schedule entries.
 - A local focus timer with start, pause and reset controls.
 - Basic progress counters for completed focus timer sessions.
@@ -46,7 +46,7 @@ swift run
 bash Scripts/package-app.sh
 ```
 
-The GitHub Actions build also packages `build/FocusGuard.app` and publishes it as a workflow artifact. The app is currently unsigned and not notarised.
+The GitHub Actions build packages `build/FocusGuard.app`, embeds its LaunchAgent and custom icon, ad-hoc signs the bundle, and publishes it as a workflow artifact. It is not Developer ID signed or notarised, so macOS may require the user to approve opening it.
 
 ## Engineering principle
 
