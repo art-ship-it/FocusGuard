@@ -46,7 +46,7 @@ final class UsageMonitor {
     func seconds(for bundleIdentifier: String) -> TimeInterval {
         refreshDayIfNeeded()
         if SMAppService.agent(plistName: "com.arthurandco.focusguard.monitor.plist").status == .enabled {
-            let backgroundValues = defaults.dictionary(forKey: "usage.agent.seconds.\\(dayKey)") as? [String: TimeInterval] ?? [:]
+            let backgroundValues = defaults.dictionary(forKey: "usage.agent.seconds.\(dayKey)") as? [String: TimeInterval] ?? [:]
             return backgroundValues[bundleIdentifier] ?? 0
         }
         return secondsByAppToday[bundleIdentifier] ?? 0
