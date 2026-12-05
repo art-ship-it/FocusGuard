@@ -31,13 +31,13 @@ final class ApplicationDiscovery {
             ) else { continue }
 
             for url in urls where url.pathExtension == "app" {
-                let bundle = Bundle(url: url)
+                guard let bundle = Bundle(url: url) else { continue }
                 let identifier = bundle.bundleIdentifier
                 let stableID = identifier ?? url.standardizedFileURL.path
                 guard seen.insert(stableID).inserted else { continue }
 
-                let name = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
-                    ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
+                let name = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+                    ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
                     ?? url.deletingPathExtension().lastPathComponent
 
                 results.append(DiscoveredApplication(
