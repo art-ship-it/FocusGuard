@@ -40,14 +40,14 @@ final class BackgroundUsageMonitor {
         let today = Self.key(for: .now)
         if today != dayKey {
             dayKey = today
-            defaults.set([String: TimeInterval](), forKey: "usage.seconds.\(dayKey)")
+            defaults.set([String: TimeInterval](), forKey: "usage.agent.seconds.\(dayKey)")
         }
         guard let bundleID = activeBundleIdentifier else { return }
         let elapsed = max(0, Date.now.timeIntervalSince(activeSince))
         guard elapsed >= 0.8 else { return }
-        var values = defaults.dictionary(forKey: "usage.seconds.\(dayKey)") as? [String: TimeInterval] ?? [:]
+        var values = defaults.dictionary(forKey: "usage.agent.seconds.\(dayKey)") as? [String: TimeInterval] ?? [:]
         values[bundleID, default: 0] += elapsed
-        defaults.set(values, forKey: "usage.seconds.\(dayKey)")
+        defaults.set(values, forKey: "usage.agent.seconds.\(dayKey)")
         defaults.set(Date.now.timeIntervalSince1970, forKey: "usage.lastUpdated")
         activeSince = .now
     }
@@ -55,8 +55,8 @@ final class BackgroundUsageMonitor {
     private func loadToday() {
         let today = Self.key(for: .now)
         if today != dayKey { dayKey = today }
-        if defaults.dictionary(forKey: "usage.seconds.\(dayKey)") == nil {
-            defaults.set([String: TimeInterval](), forKey: "usage.seconds.\(dayKey)")
+        if defaults.dictionary(forKey: "usage.agent.seconds.\(dayKey)") == nil {
+            defaults.set([String: TimeInterval](), forKey: "usage.agent.seconds.\(dayKey)")
         }
     }
 
