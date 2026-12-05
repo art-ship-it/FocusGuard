@@ -306,7 +306,7 @@ struct DashboardView: View {
             sectionHeading("Security and privacy", eyebrow: "PROTECTION")
             infoCard("Local-first preferences", "Your selected apps, schedules and time budgets are saved locally using the current macOS user account.", icon: "lock")
             infoCard("Passcode protection", "A secure Keychain-backed passcode flow still needs implementation and testing. No passcode is currently protecting this app.", icon: "key.horizontal")
-            infoCard("No administrator password", "The app is designed to run as a standard user without sudo or an administrator password. macOS may still request user consent for supported Screen Time capabilities.", icon: "person.crop.circle.badge.checkmark")
+            infoCard("No administrator password", "The app is designed to run as a standard user without sudo or an administrator password. Any future macOS restriction mechanism must be user-authorised and verified before it is enabled.", icon: "person.crop.circle.badge.checkmark")
             enforcementNotice
         }
     }
@@ -328,7 +328,7 @@ struct DashboardView: View {
             Image(systemName: "info.circle.fill").foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Restrictions are not active").font(.system(size: 11, weight: .semibold))
-                Text("App selection and preferences are functional, but macOS enforcement has not passed the required capability and authorisation tests. FocusGuard will not claim to block apps until it can prove it.")
+                Text("App selections are saved, and foreground usage is measured locally while FocusGuard runs. Apple's documented Family Controls capability does not currently provide a verified native macOS route for this app. FocusGuard will not claim to block apps until a supported Mac mechanism is proven.")
                     .font(.system(size: 10)).foregroundStyle(FG.muted).fixedSize(horizontal: false, vertical: true)
             }
         }.padding(14).background(.orange.opacity(0.07), in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(.orange.opacity(0.16)))
