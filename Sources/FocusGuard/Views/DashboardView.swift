@@ -12,6 +12,7 @@ private enum FG {
 
 struct DashboardView: View {
     @Environment(FocusGuardStore.self) private var store
+    @State private var loginItemManager = LoginItemManager()
 
     var body: some View {
         HStack(spacing: 0) {
@@ -314,6 +315,33 @@ struct DashboardView: View {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 16) {
             sectionHeading("Preferences", eyebrow: "SETTINGS")
+            VStack(alignment: .leading, spacing: 9) {
+                Toggle("Open FocusGuard at login", isOn: Binding(
+                    get: { loginItemManager.isEnabled },
+                    set: { loginItemManager.setEnabled($0) }
+                ))
+                .font(.system(size: 11, weight: .medium))
+                .tint(FG.green)
+                Text(loginItemManager.statusDescription)
+                    .font(.system(size: 10))
+                    .foregroundStyle(FG.muted)
+                if loginItemManager.requiresApproval {
+                    Button("Open Login Items settings") {
+                        loginItemManager.openLoginItemsSettings()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(FG.mint)
+                }
+                if !loginItemManager.message.isEmpty {
+                    Text(loginItemManager.message)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.orange)
+                }
+            }
+            .padding(13)
+            .background(FG.panel, in: RoundedRectangle(cornerRadius: 12))
+            infoCard("Background monitoring", "When FocusGuard is open, usage monitoring continues even if you close its window. Open at login can relaunch it when you sign in. Quit FocusGuard to stop monitoring.", icon: "moon.zzz")
             infoCard("Appearance", "FocusGuard currently uses its dark forest appearance. A complete light appearance selector is planned.", icon: "circle.lefthalf.filled")
             Toggle("Notify me when a daily app limit is reached", isOn: Binding(get: { store.limitNotificationsEnabled }, set: { enabled in Task { await store.setLimitNotificationsEnabled(enabled) } }))
                 .font(.system(size: 11, weight: .medium)).tint(FG.green).padding(13).background(FG.panel, in: RoundedRectangle(cornerRadius: 12))
