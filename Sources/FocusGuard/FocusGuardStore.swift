@@ -34,7 +34,7 @@ final class FocusGuardStore {
         refreshApplications()
         enforcement.refreshCapabilityStatus()
         limitNotificationsEnabled = defaults.bool(forKey: "limitNotificationsEnabled")
-        alertedLimitKeys = Set(defaults.stringArray(forKey: "limitAlerts.\\(alertDayKey)") ?? [])
+        alertedLimitKeys = Set(defaults.stringArray(forKey: "limitAlerts.\(alertDayKey)") ?? [])
         startLimitAlertMonitoring()
     }
 
@@ -119,7 +119,7 @@ final class FocusGuardStore {
         let today = Calendar.current.startOfDay(for: .now).formatted(.iso8601.year().month().day())
         if today != alertDayKey {
             alertDayKey = today
-            alertedLimitKeys = Set(defaults.stringArray(forKey: "limitAlerts.\\(today)") ?? [])
+            alertedLimitKeys = Set(defaults.stringArray(forKey: "limitAlerts.\(today)") ?? [])
         }
         guard limitNotificationsEnabled else { return }
 
@@ -129,13 +129,13 @@ final class FocusGuardStore {
                   let app = applications.first(where: { $0.id == appID }) else { continue }
 
             alertedLimitKeys.insert(appID)
-            defaults.set(Array(alertedLimitKeys), forKey: "limitAlerts.\\(alertDayKey)")
+            defaults.set(Array(alertedLimitKeys), forKey: "limitAlerts.\(alertDayKey)")
             let content = UNMutableNotificationContent()
             content.title = "Daily app limit reached"
-            content.body = "\\(app.name) has reached its \\(limitMinutes) minute daily allowance."
+            content.body = "\(app.name) has reached its \(limitMinutes) minute daily allowance."
             content.sound = .default
             let request = UNNotificationRequest(
-                identifier: "focusguard.limit.\\(alertDayKey).\\(appID)",
+                identifier: "focusguard.limit.\(alertDayKey).\(appID)",
                 content: content,
                 trigger: nil
             )
