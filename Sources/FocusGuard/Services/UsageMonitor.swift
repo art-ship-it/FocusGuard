@@ -3,17 +3,21 @@ import Combine
 import Foundation
 import Observation
 
-/// Records foreground time for applications activated in the current macOS user session.
-/// This is measurement only: it does not terminate, hide, or block applications.
+/// Measures foreground application time while FocusGuard is running.
+/// This is local measurement only; it does not block or terminate applications.
 @MainActor
 @Observable
 final class UsageMonitor {
     private(set) var secondsByAppToday: [String: TimeInterval] = [:]
     private(set) var activeBundleIdentifier: String?
-    private var activeSince: Date?
+    private(set) var lastUpdated = Date.now
+
+    @ObservationIgnored private var activeSince: Date?
     @ObservationIgnored private var activationObserver: AnyCancellable?
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var dayKey = UsageMonitor.key(for: .now)
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var ticksSinceSave = 0
 
     init() {
         loadToday()
@@ -29,25 +33,30 @@ final class UsageMonitor {
         if let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
             switchTo(frontmost)
         }
+        ticker = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                self.recordOneSecond()
+            }
+        }
     }
 
     func seconds(for bundleIdentifier: String) -> TimeInterval {
         refreshDayIfNeeded()
-        let current = activeBundleIdentifier == bundleIdentifier
-            ? max(0, Date.now.timeIntervalSince(activeSince ?? .now)) : 0
-        return (secondsByAppToday[bundleIdentifier] ?? 0) + current
+        return secondsByAppToday[bundleIdentifier] ?? 0
     }
 
     func formattedTime(for bundleIdentifier: String) -> String {
-        let seconds = Int(seconds(for: bundleIdentifier))
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
+        let totalSeconds = Int(seconds(for: bundleIdentifier))
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
         return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"
     }
 
     func flush() {
         accountCurrentApplication()
-        defaults.set(secondsByAppToday, forKey: "usage.seconds.\(dayKey)")
+        persist()
     }
 
     private func switchTo(_ bundleIdentifier: String) {
@@ -55,6 +64,25 @@ final class UsageMonitor {
         accountCurrentApplication()
         activeBundleIdentifier = bundleIdentifier
         activeSince = .now
+        lastUpdated = .now
+    }
+
+    private func recordOneSecond() {
+        refreshDayIfNeeded()
+        guard let bundleIdentifier = activeBundleIdentifier, let activeSince else {
+            lastUpdated = .now
+            return
+        }
+        let elapsed = max(0, Date.now.timeIntervalSince(activeSince))
+        guard elapsed >= 0.8 else { return }
+        secondsByAppToday[bundleIdentifier, default: 0] += elapsed
+        self.activeSince = .now
+        lastUpdated = .now
+        ticksSinceSave += 1
+        if ticksSinceSave >= 15 {
+            persist()
+            ticksSinceSave = 0
+        }
     }
 
     private func accountCurrentApplication() {
@@ -62,16 +90,22 @@ final class UsageMonitor {
         let elapsed = max(0, Date.now.timeIntervalSince(activeSince))
         secondsByAppToday[bundleIdentifier, default: 0] += elapsed
         self.activeSince = .now
-        defaults.set(secondsByAppToday, forKey: "usage.seconds.\(dayKey)")
+        lastUpdated = .now
+        persist()
     }
 
     private func refreshDayIfNeeded() {
-        let today = Self.key(for: .now)
+        let today = UsageMonitor.key(for: .now)
         guard today != dayKey else { return }
-        flush()
+        persist()
         dayKey = today
         secondsByAppToday = [:]
-        activeSince = .now
+        activeSince = activeBundleIdentifier == nil ? nil : .now
+        ticksSinceSave = 0
+    }
+
+    private func persist() {
+        defaults.set(secondsByAppToday, forKey: "usage.seconds.\(dayKey)")
     }
 
     private func loadToday() {
