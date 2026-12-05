@@ -46,7 +46,9 @@ swift run
 bash Scripts/package-app.sh
 ```
 
-The GitHub Actions build also packages `build/FocusGuard.app` and publishes it as a workflow artifact. The app is currently unsigned and not notarised.\n\n## Engineering principle
+The GitHub Actions build also packages `build/FocusGuard.app` and publishes it as a workflow artifact. The app is currently unsigned and not notarised.
+
+## Engineering principle
 
 A configured policy is not an enforced policy. The interface must never claim an app is blocked unless a supported macOS enforcement provider confirms it and the behaviour has passed reproducible tests.
 
