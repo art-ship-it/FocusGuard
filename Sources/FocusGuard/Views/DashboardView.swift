@@ -326,8 +326,13 @@ struct DashboardView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(FG.muted)
                 if loginItemManager.requiresApproval {
-                    Button("Open Login Items settings") {
-                        loginItemManager.openLoginItemsSettings()
+                    HStack(spacing: 14) {
+                        Button("Open Login Items settings") {
+                            loginItemManager.openLoginItemsSettings()
+                        }
+                        Button("Refresh status") {
+                            loginItemManager.refreshStatus()
+                        }
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 10, weight: .semibold))
