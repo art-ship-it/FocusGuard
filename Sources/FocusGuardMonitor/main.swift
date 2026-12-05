@@ -6,7 +6,7 @@ final class BackgroundUsageMonitor {
     private let defaults = UserDefaults(suiteName: "com.arthurandco.focusguard") ?? .standard
     private var activeBundleIdentifier: String?
     private var activeSince = Date.now
-    private var dayKey = Self.key(for: .now)
+    private var dayKey = BackgroundUsageMonitor.key(for: .now)
     private var observer: NSObjectProtocol?
 
     func start() {
