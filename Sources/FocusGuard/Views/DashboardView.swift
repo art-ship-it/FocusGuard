@@ -217,7 +217,7 @@ struct DashboardView: View {
     private var limits: some View {
         VStack(alignment: .leading, spacing: 15) {
             sectionHeading("Daily app budgets", eyebrow: "TIME MANAGEMENT")
-            Text("Choose a daily allowance for each selected application. These values are saved locally; automatic usage measurement and enforcement are not yet connected.")
+            Text("Choose a daily allowance for each selected application. FocusGuard measures foreground time locally while it is running. Reaching a budget can trigger an optional notification.")
                 .font(.system(size: 11)).foregroundStyle(FG.muted).fixedSize(horizontal: false, vertical: true)
             if store.selectedApplications.isEmpty {
                 emptyState("No apps selected yet", detail: "Go to App blocking and add applications to your list.", icon: "timer")
@@ -228,10 +228,16 @@ struct DashboardView: View {
                         Text(app.name).font(.system(size: 12, weight: .semibold))
                         Spacer()
                         if let limit = store.dailyLimits[app.id] {
-                            Text("\(limit) min/day").font(.system(size: 11, weight: .medium)).foregroundStyle(FG.mint)
+                            VStack(alignment: .trailing, spacing: 3) {
+                                Text("\(limit) min/day").font(.system(size: 11, weight: .medium)).foregroundStyle(FG.mint)
+                                Text("Used today: \(store.usageText(for: app))").font(.system(size: 9)).foregroundStyle(FG.muted)
+                            }
                             Button("Remove") { store.removeLimit(for: app) }.buttonStyle(.plain).font(.system(size: 10)).foregroundStyle(FG.muted)
                         } else {
-                            Button("Set 30 min") { store.setLimit(30, for: app) }.buttonStyle(.plain).font(.system(size: 10, weight: .semibold)).foregroundStyle(FG.mint)
+                            VStack(alignment: .trailing, spacing: 3) {
+                                Text("Used today: \(store.usageText(for: app))").font(.system(size: 9)).foregroundStyle(FG.muted)
+                                Button("Set 30 min") { store.setLimit(30, for: app) }.buttonStyle(.plain).font(.system(size: 10, weight: .semibold)).foregroundStyle(FG.mint)
+                            }
                         }
                     }.padding(13).background(FG.panel, in: RoundedRectangle(cornerRadius: 12))
                 }
@@ -278,7 +284,20 @@ struct DashboardView: View {
                 metric("SESSIONS", value: "\(store.completedSessions)", note: "Completed on this device", icon: "checkmark.circle")
                 metric("APPS IN PLAN", value: "\(store.selectedAppIDs.count)", note: "Your selected list", icon: "app.badge")
             }
-            emptyState("Detailed usage analytics are not connected", detail: "macOS usage monitoring requires a supported API, permissions and a verified implementation. FocusGuard will not invent screen time figures.", icon: "chart.xyaxis.line")
+            if store.usageMonitor.secondsByAppToday.isEmpty {
+                emptyState("No app usage recorded yet", detail: "Keep FocusGuard open while using your Mac. Foreground time will appear here as it is measured.", icon: "chart.xyaxis.line")
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(store.applications.filter { store.usageSeconds(for: $0) > 0 }.sorted { store.usageSeconds(for: $0) > store.usageSeconds(for: $1) }.prefix(8)) { app in
+                        HStack(spacing: 11) {
+                            Image(nsImage: app.icon).resizable().frame(width: 28, height: 28).clipShape(RoundedRectangle(cornerRadius: 7))
+                            Text(app.name).font(.system(size: 11, weight: .medium))
+                            Spacer()
+                            Text(store.usageText(for: app)).font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(FG.mint)
+                        }.padding(11).background(FG.panel, in: RoundedRectangle(cornerRadius: 11))
+                    }
+                }
+            }
         }
     }
 
@@ -296,6 +315,8 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 16) {
             sectionHeading("Preferences", eyebrow: "SETTINGS")
             infoCard("Appearance", "FocusGuard currently uses its dark forest appearance. A complete light appearance selector is planned.", icon: "circle.lefthalf.filled")
+            Toggle("Notify me when a daily app limit is reached", isOn: Binding(get: { store.limitNotificationsEnabled }, set: { enabled in Task { await store.setLimitNotificationsEnabled(enabled) } }))
+                .font(.system(size: 11, weight: .medium)).tint(FG.green).padding(13).background(FG.panel, in: RoundedRectangle(cornerRadius: 12))
             infoCard("Data storage", "Preferences are stored locally in this macOS user account. No cloud account is required.", icon: "internaldrive")
             infoCard("Application discovery", "FocusGuard scans the standard Applications folders for installed apps. It does not inspect private app data.", icon: "app")
             infoCard("Permissions", store.enforcement.explanation, icon: "checkmark.shield")
