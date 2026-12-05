@@ -1,0 +1,26 @@
+name: Build FocusGuard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Package.swift"
+      - "Sources/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "Package.swift"
+      - "Sources/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Select Swift toolchain
+        run: swift --version
+      - name: Build macOS app
+        run: swift build -v
