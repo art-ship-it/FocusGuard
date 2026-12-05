@@ -11,9 +11,30 @@ cd "$ROOT"
 swift build -c release
 
 rm -rf "$APP" "$ICONSET"
-mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$ICONSET"
+mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$CONTENTS/Library/LaunchAgents" "$ICONSET"
 
 cp "$ROOT/.build/release/FocusGuard" "$CONTENTS/MacOS/FocusGuard"
+cp "$ROOT/.build/release/FocusGuardMonitor" "$CONTENTS/MacOS/FocusGuardMonitor"
+cat > "$CONTENTS/Library/LaunchAgents/com.arthurandco.focusguard.monitor.plist" <<AGENT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.arthurandco.focusguard.monitor</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$CONTENTS/MacOS/FocusGuardMonitor</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>
+AGENT
 swift "$ROOT/Scripts/GenerateIcon.swift" "$SOURCE_ICON"
 
 make_icon() {
