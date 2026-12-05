@@ -1,36 +1,47 @@
 # FocusGuard
 
-**Take control of your attention.**
+**A calmer way to take control of your attention.**
 
-FocusGuard is a native macOS application for managing app restrictions, screen-time budgets and scheduled focus sessions.
+FocusGuard is a native macOS SwiftUI application designed around local-first focus planning, app selection, daily time budgets and scheduled focus routines.
 
-> Early development: this repository contains the application foundation. It does not yet block applications or provide tamper-proof restrictions.
+> **Development status:** The app is an early working foundation, not a finished blocker. App selection, local preferences, schedule configuration and a focus timer are implemented. Automatic usage monitoring, application blocking, passcode protection and verified macOS enforcement are not yet implemented.
 
-## Goals
-- Discover installed Mac applications.
-- Configure app restrictions, daily budgets and scheduled focus sessions.
-- Protect sensitive changes with Keychain-backed authentication.
-- Keep policy evaluation separate from the interface.
-- Show the difference between configured and actually enforced restrictions.
+## Current functionality
 
-## Security and enforcement
-A UI toggle is not proof of enforcement. Process monitoring or repeatedly terminating an app is not equivalent to a system restriction. FocusGuard will only label a restriction as enforced when a supported macOS API confirms that state.
+- Native SwiftUI macOS interface with a dark forest visual system.
+- Installed application discovery from the standard Applications folders.
+- Search and selection of applications for a personal focus list.
+- Local persistence of selected applications, daily budget preferences and schedules.
+- Configurable per-app daily budget values.
+- Add, enable, disable and remove saved schedule entries.
+- A local focus timer with start, pause and reset controls.
+- Basic progress counters for completed focus timer sessions.
+- Clear status messaging that distinguishes saved preferences from actual OS enforcement.
 
-The first enforcement investigation will verify Apple's FamilyControls, ManagedSettings and DeviceActivity frameworks for the exact macOS target, including API availability, entitlements, authorisation, extension support and distribution requirements. Apple's managed-device configuration mechanisms are a separate MDM deployment path and require appropriate enrolment.
+## Administrator password requirement
 
-FocusGuard will not silently install privileged components, bypass macOS security, store passcodes in plaintext or claim that a normal app can prevent every possible launch path.
+FocusGuard is designed to run as a standard macOS user. It does not use sudo, privileged launch daemons or an administrator-only installer. Supported macOS capabilities may still require explicit user consent. FocusGuard will not promise restrictions that macOS does not permit.
 
-## Technology
-- Swift 6 and SwiftUI
-- AppKit / NSWorkspace for application discovery
-- Security framework / Keychain for secrets
-- SwiftData planned for local policy and usage history
-- Screen Time frameworks subject to macOS availability and entitlements
+## Not implemented yet
+
+- Real application blocking.
+- Automatic screen-time measurement.
+- Automatic enforcement of daily app budgets and schedules.
+- Secure passcode setup and recovery.
+- Verified persistence of restrictions across app restart, logout and reboot.
+- Signing, notarisation and a tested installer.
 
 ## Build
-Open Package.swift in Xcode on macOS, or run swift build.
 
-## Status
-The current app is a visual and application-discovery foundation. Enforcement, usage measurement, passcode hardening and signed distribution are not implemented yet.
+Requires macOS 14 or later and Swift 6.
 
-No licence has been selected. All rights are reserved by default until a licence is added.
+```sh
+swift build
+swift run
+```
+
+## Engineering principle
+
+A configured policy is not an enforced policy. The interface must never claim an app is blocked unless a supported macOS enforcement provider confirms it and the behaviour has passed reproducible tests.
+
+See [Documentation/ARCHITECTURE.md](Documentation/ARCHITECTURE.md) and [Documentation/ENFORCEMENT_SPIKE.md](Documentation/ENFORCEMENT_SPIKE.md).
