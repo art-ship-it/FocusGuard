@@ -285,7 +285,7 @@ struct DashboardView: View {
                 metric("SESSIONS", value: "\(store.completedSessions)", note: "Completed on this device", icon: "checkmark.circle")
                 metric("APPS IN PLAN", value: "\(store.selectedAppIDs.count)", note: "Your selected list", icon: "app.badge")
             }
-            if store.usageMonitor.secondsByAppToday.isEmpty {
+            if !store.applications.contains(where: { store.usageSeconds(for: $0) > 0 }) {
                 emptyState("No app usage recorded yet", detail: "Keep FocusGuard open while using your Mac. Foreground time will appear here as it is measured.", icon: "chart.xyaxis.line")
             } else {
                 VStack(spacing: 8) {
@@ -316,7 +316,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 16) {
             sectionHeading("Preferences", eyebrow: "SETTINGS")
             VStack(alignment: .leading, spacing: 9) {
-                Toggle("Open FocusGuard at login", isOn: Binding(
+                Toggle("Enable background monitoring", isOn: Binding(
                     get: { loginItemManager.isEnabled },
                     set: { loginItemManager.setEnabled($0) }
                 ))
@@ -346,7 +346,7 @@ struct DashboardView: View {
             }
             .padding(13)
             .background(FG.panel, in: RoundedRectangle(cornerRadius: 12))
-            infoCard("Background monitoring", "When FocusGuard is open, usage monitoring continues even if you close its window. Open at login can relaunch it when you sign in. Quit FocusGuard to stop monitoring.", icon: "moon.zzz")
+            infoCard("Background monitoring", "The separate FocusGuard Monitor runs as a user-approved macOS background agent. It can record foreground app usage while the main FocusGuard window is closed or the app is quit. You can disable it here or in System Settings → General → Login Items.", icon: "moon.zzz")
             infoCard("Appearance", "FocusGuard currently uses its dark forest appearance. A complete light appearance selector is planned.", icon: "circle.lefthalf.filled")
             Toggle("Notify me when a daily app limit is reached", isOn: Binding(get: { store.limitNotificationsEnabled }, set: { enabled in Task { await store.setLimitNotificationsEnabled(enabled) } }))
                 .font(.system(size: 11, weight: .medium)).tint(FG.green).padding(13).background(FG.panel, in: RoundedRectangle(cornerRadius: 12))
