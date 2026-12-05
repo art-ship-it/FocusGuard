@@ -84,7 +84,9 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 PLIST
 
 /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$CONTENTS/Info.plist" >/dev/null
+plutil -lint "$CONTENTS/Info.plist" "$CONTENTS/Library/LaunchAgents/com.arthurandco.focusguard.monitor.plist"
 /usr/libexec/PlistBuddy -c "Print :BundleProgram" "$CONTENTS/Library/LaunchAgents/com.arthurandco.focusguard.monitor.plist" >/dev/null
 codesign --force --sign - "$CONTENTS/MacOS/FocusGuardMonitor"
 codesign --force --deep --sign - "$APP"
+codesign --verify --deep --strict "$APP"
 echo "Created signed (ad-hoc) $APP"
