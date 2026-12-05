@@ -4,7 +4,7 @@
 
 FocusGuard is a native macOS SwiftUI application designed around local-first focus planning, app selection, daily time budgets and scheduled focus routines.
 
-> **Development status:** The app is an early working foundation, not a finished blocker. App selection, local preferences, schedule configuration and a focus timer are implemented. Automatic usage monitoring, application blocking, passcode protection and verified macOS enforcement are not yet implemented.
+> **Development status:** The app is an early working foundation, not a finished blocker. App selection, local preferences, schedule configuration and a focus timer are implemented. Foreground usage measurement while FocusGuard is running, optional daily limit notifications and user-approved launch at login are implemented. Application blocking, passcode protection and verified macOS enforcement are not yet implemented.
 
 ## Current functionality
 
@@ -40,7 +40,7 @@ swift build
 swift run
 ```
 
-## Engineering principle
+The GitHub Actions build also packages `build/FocusGuard.app` and publishes it as a workflow artifact. The app is currently unsigned and not notarised.\n\n## Engineering principle
 
 A configured policy is not an enforced policy. The interface must never claim an app is blocked unless a supported macOS enforcement provider confirms it and the behaviour has passed reproducible tests.
 
