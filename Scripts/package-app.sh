@@ -22,10 +22,8 @@ cat > "$CONTENTS/Library/LaunchAgents/com.arthurandco.focusguard.monitor.plist" 
 <dict>
     <key>Label</key>
     <string>com.arthurandco.focusguard.monitor</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>$CONTENTS/MacOS/FocusGuardMonitor</string>
-    </array>
+    <key>BundleProgram</key>
+    <string>Contents/MacOS/FocusGuardMonitor</string>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
@@ -86,4 +84,7 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 PLIST
 
 /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$CONTENTS/Info.plist" >/dev/null
-echo "Created $APP"
+/usr/libexec/PlistBuddy -c "Print :BundleProgram" "$CONTENTS/Library/LaunchAgents/com.arthurandco.focusguard.monitor.plist" >/dev/null
+codesign --force --sign - "$CONTENTS/MacOS/FocusGuardMonitor"
+codesign --force --deep --sign - "$APP"
+echo "Created signed (ad-hoc) $APP"
