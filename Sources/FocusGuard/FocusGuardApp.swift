@@ -8,10 +8,9 @@ struct FocusGuardApp: App {
         WindowGroup {
             DashboardView()
                 .environment(store)
-                .preferredColorScheme(.dark)
-                .frame(minWidth: 900, minHeight: 620)
+                .frame(minWidth: 980, minHeight: 680)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1120, height: 760)
+        .defaultSize(width: 1180, height: 800)
     }
 }
