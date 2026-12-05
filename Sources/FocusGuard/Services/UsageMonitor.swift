@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import Observation
+import ServiceManagement
 
 /// Measures foreground application time while FocusGuard is running.
 /// This is local measurement only; it does not block or terminate applications.
@@ -14,7 +15,7 @@ final class UsageMonitor {
 
     @ObservationIgnored private var activeSince: Date?
     @ObservationIgnored private var activationObserver: AnyCancellable?
-    @ObservationIgnored private let defaults = UserDefaults.standard
+    @ObservationIgnored private let defaults = UserDefaults(suiteName: "com.arthurandco.focusguard") ?? .standard
     @ObservationIgnored private var dayKey = UsageMonitor.key(for: .now)
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var ticksSinceSave = 0
@@ -44,6 +45,10 @@ final class UsageMonitor {
 
     func seconds(for bundleIdentifier: String) -> TimeInterval {
         refreshDayIfNeeded()
+        if SMAppService.agent(plistName: "com.arthurandco.focusguard.monitor.plist").status == .enabled {
+            let backgroundValues = defaults.dictionary(forKey: "usage.agent.seconds.\\(dayKey)") as? [String: TimeInterval] ?? [:]
+            return backgroundValues[bundleIdentifier] ?? 0
+        }
         return secondsByAppToday[bundleIdentifier] ?? 0
     }
 
