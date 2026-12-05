@@ -25,14 +25,9 @@ final class BackgroundUsageMonitor {
             activeBundleIdentifier = bundleID
             activeSince = .now
         }
-        ticker = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled, let self else { return }
-                self.recordElapsed()
-            }
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.recordElapsed() }
         }
-        RunLoop.main.run()
     }
 
     private func switchTo(_ bundleID: String) {
