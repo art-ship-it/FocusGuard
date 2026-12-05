@@ -12,7 +12,7 @@ final class LoginItemManager {
     private(set) var requiresApproval = false
     private(set) var statusDescription = "Checking macOS login item status…"
 
-    private var service: SMAppService { .mainApp }
+    private var service: SMAppService { .agent(plistName: "com.arthurandco.focusguard.monitor.plist") }
 
     init() {
         refreshStatus()
@@ -23,7 +23,7 @@ final class LoginItemManager {
         case .enabled:
             isEnabled = true
             requiresApproval = false
-            statusDescription = "FocusGuard is set to open when you sign in."
+            statusDescription = "Background monitoring is enabled and starts at sign-in."
         case .requiresApproval:
             isEnabled = false
             requiresApproval = true
@@ -31,11 +31,11 @@ final class LoginItemManager {
         case .notRegistered:
             isEnabled = false
             requiresApproval = false
-            statusDescription = "FocusGuard will not open automatically at sign-in."
+            statusDescription = "Background monitoring is disabled."
         case .notFound:
             isEnabled = false
             requiresApproval = false
-            statusDescription = "Launch at login is available after FocusGuard is installed as a Mac app."
+            statusDescription = "Background monitoring is available after FocusGuard is installed as a Mac app."
         @unknown default:
             isEnabled = false
             requiresApproval = false
@@ -56,7 +56,7 @@ final class LoginItemManager {
         }
         refreshStatus()
         if requiresApproval {
-            message = "Allow FocusGuard in System Settings → General → Login Items, then refresh the status here."
+            message = "Allow FocusGuard Monitor in System Settings → General → Login Items, then refresh the status here."
         }
     }
 
