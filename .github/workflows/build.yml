@@ -12,6 +12,7 @@ on:
     paths:
       - "Package.swift"
       - "Sources/**"
+      - "Scripts/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
