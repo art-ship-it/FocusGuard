@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 
 @MainActor
 @Observable
@@ -18,6 +19,11 @@ final class FocusGuardStore {
     var focusMinutesToday = 0
     var enforcement = EnforcementCoordinator()
     var usageMonitor = UsageMonitor()
+    var limitNotificationsEnabled = false
+
+    @ObservationIgnored private var limitAlertTask: Task<Void, Never>?
+    @ObservationIgnored private var alertedLimitKeys = Set<String>()
+    @ObservationIgnored private var alertDayKey = Calendar.current.startOfDay(for: .now).formatted(.iso8601.year().month().day())
 
     @ObservationIgnored private let discovery = ApplicationDiscovery()
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -27,6 +33,9 @@ final class FocusGuardStore {
         load()
         refreshApplications()
         enforcement.refreshCapabilityStatus()
+        limitNotificationsEnabled = defaults.bool(forKey: "limitNotificationsEnabled")
+        alertedLimitKeys = Set(defaults.stringArray(forKey: "limitAlerts.\\(alertDayKey)") ?? [])
+        startLimitAlertMonitoring()
     }
 
     var filteredApplications: [DiscoveredApplication] {
@@ -77,6 +86,61 @@ final class FocusGuardStore {
     func removeLimit(for app: DiscoveredApplication) {
         dailyLimits.removeValue(forKey: app.id)
         save()
+    }
+
+    func setLimitNotificationsEnabled(_ enabled: Bool) async {
+        guard enabled else {
+            limitNotificationsEnabled = false
+            defaults.set(false, forKey: "limitNotificationsEnabled")
+            return
+        }
+        do {
+            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            limitNotificationsEnabled = granted
+            defaults.set(granted, forKey: "limitNotificationsEnabled")
+        } catch {
+            limitNotificationsEnabled = false
+            defaults.set(false, forKey: "limitNotificationsEnabled")
+        }
+    }
+
+    private func startLimitAlertMonitoring() {
+        limitAlertTask?.cancel()
+        limitAlertTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self else { return }
+                self.checkDailyLimits()
+            }
+        }
+    }
+
+    private func checkDailyLimits() {
+        let today = Calendar.current.startOfDay(for: .now).formatted(.iso8601.year().month().day())
+        if today != alertDayKey {
+            alertDayKey = today
+            alertedLimitKeys = Set(defaults.stringArray(forKey: "limitAlerts.\\(today)") ?? [])
+        }
+        guard limitNotificationsEnabled else { return }
+
+        for (appID, limitMinutes) in dailyLimits {
+            guard usageMonitor.seconds(for: appID) >= Double(limitMinutes * 60),
+                  !alertedLimitKeys.contains(appID),
+                  let app = applications.first(where: { $0.id == appID }) else { continue }
+
+            alertedLimitKeys.insert(appID)
+            defaults.set(Array(alertedLimitKeys), forKey: "limitAlerts.\\(alertDayKey)")
+            let content = UNMutableNotificationContent()
+            content.title = "Daily app limit reached"
+            content.body = "\\(app.name) has reached its \\(limitMinutes) minute daily allowance."
+            content.sound = .default
+            let request = UNNotificationRequest(
+                identifier: "focusguard.limit.\\(alertDayKey).\\(appID)",
+                content: content,
+                trigger: nil
+            )
+            UNUserNotificationCenter.current().add(request)
+        }
     }
 
     func addSchedule(name: String, start: Date, end: Date, weekdays: Set<Int>) {
@@ -144,6 +208,7 @@ final class FocusGuardStore {
         usageMonitor.flush()
         defaults.set(Array(selectedAppIDs), forKey: "selectedAppIDs")
         defaults.set(dailyLimits, forKey: "dailyLimits")
+        defaults.set(limitNotificationsEnabled, forKey: "limitNotificationsEnabled")
         defaults.set(completedSessions, forKey: "completedSessions")
         defaults.set(focusMinutesToday, forKey: "focusMinutesToday")
         if let data = try? JSONEncoder().encode(schedules) {
