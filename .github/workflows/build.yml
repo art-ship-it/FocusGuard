@@ -28,10 +28,14 @@ jobs:
         run: swift build -v
       - name: Package macOS application
         run: bash Scripts/package-app.sh
+      - name: Create downloadable app archive
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent build/FocusGuard.app build/FocusGuard-macOS.zip
+          unzip -l build/FocusGuard-macOS.zip | head -40
       - name: Upload FocusGuard app
         uses: actions/upload-artifact@v4
         with:
           name: FocusGuard-macOS-app
-          path: build/FocusGuard.app
+          path: build/FocusGuard-macOS.zip
           if-no-files-found: error
           retention-days: 14
