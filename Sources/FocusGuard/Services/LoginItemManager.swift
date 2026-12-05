@@ -8,29 +8,38 @@ import ServiceManagement
 @Observable
 final class LoginItemManager {
     private(set) var message = ""
+    private(set) var isEnabled = false
+    private(set) var requiresApproval = false
+    private(set) var statusDescription = "Checking macOS login item status…"
 
     private var service: SMAppService { .mainApp }
 
-    var isEnabled: Bool {
-        service.status == .enabled
+    init() {
+        refreshStatus()
     }
 
-    var requiresApproval: Bool {
-        service.status == .requiresApproval
-    }
-
-    var statusDescription: String {
+    func refreshStatus() {
         switch service.status {
         case .enabled:
-            "FocusGuard is set to open when you sign in."
+            isEnabled = true
+            requiresApproval = false
+            statusDescription = "FocusGuard is set to open when you sign in."
         case .requiresApproval:
-            "macOS is waiting for your approval in System Settings."
+            isEnabled = false
+            requiresApproval = true
+            statusDescription = "macOS is waiting for your approval in System Settings."
         case .notRegistered:
-            "FocusGuard will not open automatically at sign-in."
+            isEnabled = false
+            requiresApproval = false
+            statusDescription = "FocusGuard will not open automatically at sign-in."
         case .notFound:
-            "Launch at login is available after FocusGuard is installed as a Mac app."
+            isEnabled = false
+            requiresApproval = false
+            statusDescription = "Launch at login is available after FocusGuard is installed as a Mac app."
         @unknown default:
-            "macOS has not confirmed the login item status."
+            isEnabled = false
+            requiresApproval = false
+            statusDescription = "macOS has not confirmed the login item status."
         }
     }
 
@@ -45,9 +54,9 @@ final class LoginItemManager {
         } catch {
             message = error.localizedDescription
         }
-
-        if service.status == .requiresApproval {
-            message = "Allow FocusGuard in System Settings → General → Login Items."
+        refreshStatus()
+        if requiresApproval {
+            message = "Allow FocusGuard in System Settings → General → Login Items, then refresh the status here."
         }
     }
 
