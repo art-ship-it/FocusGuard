@@ -164,7 +164,7 @@ struct DashboardView: View {
                         .frame(width: 34, height: 34).background(.white.opacity(0.08), in: Circle())
                 }.buttonStyle(.plain).help("Reset session")
                 Spacer()
-                Picker("Duration", selection: $store.sessionDuration) {
+                Picker("Duration", selection: Binding(get: { store.sessionDuration }, set: { store.sessionDuration = $0 })) {
                     Text("15 min").tag(15)
                     Text("25 min").tag(25)
                     Text("45 min").tag(45)
@@ -316,7 +316,7 @@ struct DashboardView: View {
     private var searchField: some View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass").foregroundStyle(FG.muted)
-            TextField("Search installed applications", text: $store.searchText).textFieldStyle(.plain).font(.system(size: 11))
+            TextField("Search installed applications", text: Binding(get: { store.searchText }, set: { store.searchText = $0 })).textFieldStyle(.plain).font(.system(size: 11))
         }.padding(12).background(FG.panel, in: RoundedRectangle(cornerRadius: 10))
     }
 
