@@ -1,6 +1,5 @@
 import AppKit
 import Foundation
-import UserNotifications
 
 @MainActor
 final class BackgroundUsageMonitor {
@@ -9,7 +8,6 @@ final class BackgroundUsageMonitor {
     private var activeSince = Date.now
     private var dayKey = Self.key(for: .now)
     private var observer: NSObjectProtocol?
-    private var ticker: Task<Void, Never>?
 
     func start() {
         loadToday()
@@ -67,13 +65,15 @@ final class BackgroundUsageMonitor {
 }
 
 @main
+@MainActor
 struct FocusGuardMonitorAgent {
+    private static var monitor: BackgroundUsageMonitor?
+
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        Task { @MainActor in
-            BackgroundUsageMonitor().start()
-        }
+        monitor = BackgroundUsageMonitor()
+        monitor?.start()
         app.run()
     }
 }
