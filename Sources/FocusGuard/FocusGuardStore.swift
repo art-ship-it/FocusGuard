@@ -17,6 +17,7 @@ final class FocusGuardStore {
     var completedSessions = 0
     var focusMinutesToday = 0
     var enforcement = EnforcementCoordinator()
+    var usageMonitor = UsageMonitor()
 
     @ObservationIgnored private let discovery = ApplicationDiscovery()
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -35,6 +36,14 @@ final class FocusGuardStore {
             $0.name.localizedCaseInsensitiveContains(searchText)
                 || ($0.bundleIdentifier?.localizedCaseInsensitiveContains(searchText) ?? false)
         }
+    }
+
+    func usageText(for app: DiscoveredApplication) -> String {
+        usageMonitor.formattedTime(for: app.id)
+    }
+
+    func usageSeconds(for app: DiscoveredApplication) -> TimeInterval {
+        usageMonitor.seconds(for: app.id)
     }
 
     var selectedApplications: [DiscoveredApplication] {
@@ -132,6 +141,7 @@ final class FocusGuardStore {
     }
 
     private func save() {
+        usageMonitor.flush()
         defaults.set(Array(selectedAppIDs), forKey: "selectedAppIDs")
         defaults.set(dailyLimits, forKey: "dailyLimits")
         defaults.set(completedSessions, forKey: "completedSessions")
