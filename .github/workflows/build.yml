@@ -6,6 +6,7 @@ on:
     paths:
       - "Package.swift"
       - "Sources/**"
+      - "Scripts/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
@@ -24,3 +25,12 @@ jobs:
         run: swift --version
       - name: Build macOS app
         run: swift build -v
+      - name: Package macOS application
+        run: bash Scripts/package-app.sh
+      - name: Upload FocusGuard app
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusGuard-macOS-app
+          path: build/FocusGuard.app
+          if-no-files-found: error
+          retention-days: 14
